@@ -43,3 +43,9 @@ Until step 4 is configured, checks happen on manager portal entry/tab selection/
 New tests cover thresholds, repeat scans, due follow-ups, automatic closure, rollback on scan failure, finance visibility, unauthenticated/origin denial, stale writes, deferral limits, no arbitrary close, no financial writes, private payload exclusion, safe source projection and Kenya-time training follow-ups. The existing PostgreSQL CI workflow also runs these tests against PostgreSQL 16.
 
 Website: install jsdom in an external temporary directory, then run `NODE_PATH=/path/to/node_modules node tests/operations.cjs` and the existing portal test scripts. Tests cover landing, read-only users, safe text rendering, double-click protection, conflict errors and clearing data on logout.
+
+### Scheduled-run DNS preflight
+
+The scan command checks PostgreSQL hostname resolution before beginning a scan. It retries DNS failures up to five times with delays of 2, 4, 8, 8 and 8 seconds (30 seconds of waiting total, plus resolver call durations). This handles a temporary DNS delay without replaying the transaction. Persistent failure exits nonzero with a concise error and leaves queue freshness unchanged. Successful resolution does not prove database authentication or connectivity; those errors still fail the scan normally. Database credentials and addresses are not emitted by the preflight.
+
+This is resilience for a possible startup delay, not proof that DNS timing caused a particular incident. If all checks fail, compare the service's project/environment and inspect Railway DNS/network logs. Do not change database credentials merely because DNS failed.
